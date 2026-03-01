@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Work Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+    font-family: system-ui, Arial;
+    background:#0f172a;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+    margin:0;
+}
+.card{
+    background:#111827;
+    padding:28px;
+    border-radius:18px;
+    width:360px;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+.big{font-size:40px;font-weight:bold;color:#38bdf8}
+.label{color:#94a3b8;margin-top:10px}
+.timer{
+    font-size:30px;
+    color:#22c55e;
+    margin-top:8px;
+    font-weight:bold;
+}
+.off{color:#ef4444}
+.progress{
+    height:10px;background:#1f2937;border-radius:10px;overflow:hidden;margin-top:18px;
+}
+.bar{height:100%;background:linear-gradient(90deg,#22c55e,#38bdf8);width:0%}
+.section{margin-top:18px}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+    <h2>📅 Work Countdown</h2>
+
+    <div class="label">Days Left</div>
+    <div class="big" id="days">0</div>
+
+    <div class="label">Working Days Left</div>
+    <div class="big" id="workdays">0</div>
+
+    <div class="label">Progress</div>
+    <div class="big" id="percent">0%</div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+
+    <div class="section">
+        <h2>🟢 Office Status</h2>
+        <div id="officeState" class="timer off">OFF TIME</div>
+    </div>
+
+    <div class="section">
+        <div class="label">Today's Worked Time</div>
+        <div class="timer" id="worked">00:00:00</div>
+    </div>
+
+</div>
+
+<script>
+// ================= SETTINGS =================
+const startDate = new Date("2026-02-14");
+const endDate   = new Date("2026-06-12");
+
+// ================= COUNTDOWN =================
+function calculateCountdown(){
+    const now = new Date();
+
+    const totalMs = endDate - startDate;
+    const passedMs = now - startDate;
+    const leftMs = endDate - now;
+
+    const daysLeft = Math.max(0, Math.ceil(leftMs / 86400000));
+
+    // working days left
+    let working = 0;
+    let d = new Date(now);
+    d.setHours(0,0,0,0);
+
+    while(d <= endDate){
+        let day = d.getDay();
+        if(day>=1 && day<=5) working+=1;
+        else if(day===6) working+=0.5;
+        d.setDate(d.getDate()+1);
+    }
+
+    let percent = Math.min(100,Math.max(0,(passedMs/totalMs)*100));
+
+    document.getElementById("days").textContent = daysLeft;
+    document.getElementById("workdays").textContent = working.toFixed(1);
+    document.getElementById("percent").textContent = percent.toFixed(1)+"%";
+    document.getElementById("bar").style.width = percent+"%";
+}
+
+// ================= TIMER =================
+function format(ms){
+    let s=Math.floor(ms/1000);
+    let h=Math.floor(s/3600);
+    s%=3600;
+    let m=Math.floor(s/60);
+    s%=60;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function updateOfficeTimer(){
+    const now = new Date();
+    const day = now.getDay(); // 0 Sun - 6 Sat
+
+    let start = new Date();
+    let end = new Date();
+
+    // Sunday OFF
+    if(day === 0){
+        document.getElementById("officeState").textContent="OFF TIME";
+        document.getElementById("officeState").classList.add("off");
+        document.getElementById("worked").textContent="00:00:00";
+        return;
+    }
+
+    // Saturday (9:30 - 1:30)
+    if(day === 6){
+        start.setHours(9,30,0,0);
+        end.setHours(13,30,0,0);
+    }
+    // Mon–Fri (9:30 - 6:30)
+    else{
+        start.setHours(9,30,0,0);
+        end.setHours(18,30,0,0);
+    }
+
+    let worked = 0;
+
+    if(now >= start && now <= end){
+        worked = now - start;
+        document.getElementById("officeState").textContent="WORKING";
+        document.getElementById("officeState").classList.remove("off");
+    }else{
+        document.getElementById("officeState").textContent="OFF TIME";
+        document.getElementById("officeState").classList.add("off");
+    }
+
+    document.getElementById("worked").textContent = format(worked);
+}
+
+// ================= LOOP =================
+function tick(){
+    calculateCountdown();
+    updateOfficeTimer();
+}
+tick();
+setInterval(tick,1000);
+
+</script>
+</body>
+</html>
